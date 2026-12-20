@@ -8,7 +8,7 @@ from datetime import date, timedelta
 
 # ---------- EDIT THESE ----------
 NAME     = os.environ.get("DISPLAY_NAME", "Vedant Sakpal")          # blank = use GitHub name/login
-TAGLINE  = "Full stack developer, AI/ML Developer · Mumbai, India"   # shown under the pixel name
+TAGLINE  = "Full stack developer · Bengaluru, India"   # shown under the pixel name
 # --------------------------------
 
 _raw = """A 0E 11 11 1F 11 11 11|B 1E 11 11 1E 11 11 1E|C 0E 11 10 10 10 11 0E|D 1E 11 11 11 11 11 1E|E 1F 10 10 1E 10 10 1F|F 1F 10 10 1E 10 10 10|G 0E 11 10 17 11 11 0F|H 11 11 11 1F 11 11 11|I 0E 04 04 04 04 04 0E|J 07 02 02 02 02 12 0C|K 11 12 14 18 14 12 11|L 10 10 10 10 10 10 1F|M 11 1B 15 15 11 11 11|N 11 19 15 13 11 11 11|O 0E 11 11 11 11 11 0E|P 1E 11 11 1E 10 10 10|Q 0E 11 11 11 15 12 0D|R 1E 11 11 1E 14 12 11|S 0F 10 10 0E 01 01 1E|T 1F 04 04 04 04 04 04|U 11 11 11 11 11 11 0E|V 11 11 11 11 11 0A 04|W 11 11 11 15 15 1B 11|X 11 11 0A 04 0A 11 11|Y 11 11 0A 04 04 04 04|Z 1F 01 02 04 08 10 1F|0 0E 11 13 15 19 11 0E|1 04 0C 04 04 04 04 0E|2 0E 11 01 02 04 08 1F|3 1F 02 04 02 01 11 0E|4 02 06 0A 12 1F 02 02|5 1F 10 1E 01 01 11 0E|6 06 08 10 1E 11 11 0E|7 1F 01 02 04 08 08 08|8 0E 11 11 0E 11 11 0E|9 0E 11 11 0F 01 02 0C|_ 00 00 00 00 00 00 1F|- 00 00 00 0E 00 00 00"""
@@ -45,7 +45,10 @@ def gql(user, token):
     req = urllib.request.Request("https://api.github.com/graphql",
         data=json.dumps({"query": q, "variables": {"u": user}}).encode(),
         headers={"Authorization": f"bearer {token}", "Content-Type": "application/json", "User-Agent": "profile-gen"})
-    return json.load(urllib.request.urlopen(req))["data"]["user"]
+    res = json.load(urllib.request.urlopen(req))
+    if not res.get("data") or not res["data"].get("user"):
+        raise RuntimeError("GraphQL said: " + json.dumps(res.get("errors", res))[:400])
+    return res["data"]["user"]
 
 def live(user, token):
     u = gql(user, token)
@@ -61,6 +64,52 @@ def live(user, token):
                  ("issues", cc["totalIssueContributions"]),
                  ("stars", sum(r["stargazerCount"] for r in u["repositories"]["nodes"])),
                  ("repos", u["repositories"]["totalCount"])])
+
+import re
+def _get(url, token=None, accept="application/vnd.github+json", raw=False):
+    h = {"User-Agent": "profile-gen", "Accept": accept}
+    if token: h["Authorization"] = f"Bearer {token}"
+    r = urllib.request.urlopen(urllib.request.Request(url, headers=h)).read()
+    return r.decode() if raw else json.loads(r)
+
+def parse_calendar(html):
+    tips = {m.group(1): m.group(2) for m in re.finditer(r'<tool-tip[^>]*\bfor="([^"]+)"[^>]*>\s*([^<]*?)\s*</tool-tip>', html)}
+    days = []
+    for td in re.finditer(r'<td\b[^>]*data-date="[^"]*"[^>]*>', html):
+        tag = td.group(0)
+        d = re.search(r'data-date="([^"]+)"', tag).group(1)
+        i = re.search(r'\bid="([^"]+)"', tag)
+        m = re.match(r"(\d+) contribution", tips.get(i.group(1), "")) if i else None
+        days.append(dict(date=d, contributionCount=int(m.group(1)) if m else 0))
+    return sorted(days, key=lambda x: x["date"])
+
+def live_rest(user, token):
+    """Fallback that needs no special token permissions: REST API + the public contributions page."""
+    u = _get(f"https://api.github.com/users/{user}", token)
+    repos = [r for r in _get(f"https://api.github.com/users/{user}/repos?per_page=100&type=owner&sort=pushed", token) if not r["fork"]]
+    langs = {}
+    for r in repos[:40]:
+        try:
+            for k, v in _get(r["languages_url"], token).items(): langs[k] = langs.get(k, 0) + v
+        except Exception: pass
+    def count(path, q):
+        try: return _get(f"https://api.github.com/search/{path}?q={q}&per_page=1", token)["total_count"]
+        except Exception: return 0
+    days = parse_calendar(_get(f"https://github.com/users/{user}/contributions", token, "text/html", raw=True))
+    if not days: raise RuntimeError("could not read the contributions calendar")
+    try: avatar = urllib.request.urlopen(urllib.request.Request(u["avatar_url"] + "&s=200", headers={"User-Agent": "profile-gen"})).read()
+    except Exception: avatar = None
+    return dict(name=u.get("name") or user, avatar=avatar, days=days, langs=langs,
+        metrics=[("commits", count("commits", f"author:{user}")), ("PRs", count("issues", f"author:{user}+type:pr")),
+                 ("issues", count("issues", f"author:{user}+type:issue")),
+                 ("stars", sum(r["stargazers_count"] for r in repos)), ("repos", u["public_repos"])])
+
+def get_data(user, token):
+    try:
+        return live(user, token)
+    except Exception as e:
+        print("GraphQL failed, using REST fallback ->", e)
+        return live_rest(user, token)
 
 def demo():
     random.seed(7)
@@ -181,7 +230,7 @@ def calendar(data, t):
 if __name__ == "__main__":
     os.makedirs("assets", exist_ok=True)
     if "--demo" in sys.argv: data = demo()
-    else: data = live(os.environ["GH_USER"], os.environ["GH_TOKEN"])
+    else: data = get_data(os.environ["GH_USER"], os.environ.get("GH_TOKEN"))
     if os.path.exists("avatar.jpg"): data["avatar"] = open("avatar.jpg", "rb").read()
     name = NAME or data["name"]
     for tn, t in THEMES.items():
