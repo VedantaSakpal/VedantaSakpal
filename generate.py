@@ -10,7 +10,14 @@ from datetime import date, timedelta
 NAME     = os.environ.get("DISPLAY_NAME", "Vedant Sakpal")          # blank = use GitHub name/login
 TAGLINE  = "Full stack & AI/ML developer · Mumbai, India"   # shown under the pixel name
 # --------------------------------
-
+STACK = {
+    "languages":   ["Python", "JavaScript", "TypeScript", "C++", "SQL"],
+    "frontend":    ["React", "Next.js", "Tailwind CSS", "Three.js", "HTML/CSS"],
+    "backend":     ["Node.js", "Express", "FastAPI", "REST APIs"],
+    "ai / ml":     ["PyTorch", "TensorFlow", "scikit-learn", "OpenCV", "LLMs","RAG","Numpy","Pandas"],
+    "database":    ["PostgreSQL", "MongoDB", "Redis","Supabase"],
+    "tools & ide": ["Git", "GitHub", "VS Code", "Docker", "Postman", "Linux"],
+}
 _raw = """A 0E 11 11 1F 11 11 11|B 1E 11 11 1E 11 11 1E|C 0E 11 10 10 10 11 0E|D 1E 11 11 11 11 11 1E|E 1F 10 10 1E 10 10 1F|F 1F 10 10 1E 10 10 10|G 0E 11 10 17 11 11 0F|H 11 11 11 1F 11 11 11|I 0E 04 04 04 04 04 0E|J 07 02 02 02 02 12 0C|K 11 12 14 18 14 12 11|L 10 10 10 10 10 10 1F|M 11 1B 15 15 11 11 11|N 11 19 15 13 11 11 11|O 0E 11 11 11 11 11 0E|P 1E 11 11 1E 10 10 10|Q 0E 11 11 11 15 12 0D|R 1E 11 11 1E 14 12 11|S 0F 10 10 0E 01 01 1E|T 1F 04 04 04 04 04 04|U 11 11 11 11 11 11 0E|V 11 11 11 11 11 0A 04|W 11 11 11 15 15 1B 11|X 11 11 0A 04 0A 11 11|Y 11 11 0A 04 04 04 04|Z 1F 01 02 04 08 10 1F|0 0E 11 13 15 19 11 0E|1 04 0C 04 04 04 04 0E|2 0E 11 01 02 04 08 1F|3 1F 02 04 02 01 11 0E|4 02 06 0A 12 1F 02 02|5 1F 10 1E 01 01 11 0E|6 06 08 10 1E 11 11 0E|7 1F 01 02 04 08 08 08|8 0E 11 11 0E 11 11 0E|9 0E 11 11 0F 01 02 0C|_ 00 00 00 00 00 00 1F|- 00 00 00 0E 00 00 00"""
 FONT = {e[0]: [int(h, 16) for h in e[2:].split()] for e in _raw.split("|")}
 FONT[" "] = [0]*7
@@ -227,6 +234,22 @@ def calendar(data, t):
         out.append(sq(14 + wk*16.5, 40 + dow*16.5, 13, fill, wk*0.06))
     return svg(900, 170, "".join(out))
 
+def stack(data, t):
+    out = [txt(14, 22, "## stack", t["accent"], 14, 0.2, weight="bold")]
+    y, d = 44, 0.3
+    for cat, items in STACK.items():
+        out.append(txt(14, y + 17, cat, t["accent"], 13, d))
+        x = 150
+        for it in items:
+            w = round(len(it) * 7.9 + 22)
+            if x + w > 886: x, y = 150, y + 34
+            out.append(f'<rect class="p" x="{x}" y="{y}" width="{w}" height="26" rx="5" fill="{t["empty"]}" '
+                       f'stroke="{t["ramp"][3]}" stroke-width="1" style="animation-delay:{d:.2f}s"/>')
+            out.append(txt(x + 11, y + 17, it, t["text"], 13, d + 0.1))
+            x += w + 8; d += 0.08
+        y += 42
+    return svg(900, y + 4, "".join(out))
+
 if __name__ == "__main__":
     os.makedirs("assets", exist_ok=True)
     if "--demo" in sys.argv: data = demo()
@@ -234,7 +257,7 @@ if __name__ == "__main__":
     if os.path.exists("avatar.jpg"): data["avatar"] = open("avatar.jpg", "rb").read()
     name = NAME or data["name"]
     for tn, t in THEMES.items():
-        for fn, f in (("header", header), ("stats", stats), ("streak", calendar)):
+      for fn, f in (("header", header), ("stack", stack), ("stats", stats), ("streak", calendar)):
             svg_text = f(data, t, name) if fn == "header" else f(data, t)
             open(f"assets/{fn}-{tn}.svg", "w").write(svg_text)
     print("wrote assets/*.svg")
