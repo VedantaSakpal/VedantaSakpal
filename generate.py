@@ -11,8 +11,8 @@ NAME     = os.environ.get("DISPLAY_NAME", "Vedant Sakpal")          # blank = us
 TAGLINE  = "Full stack & AI/ML developer · Mumbai, India"   # shown under the pixel name
 # --------------------------------
 PROJECTS = [
-    dict(name="MemoryMind-AI", desc="RAG base system with muiltiple feature that helps indivisual to remember", tech="Python · RAG · React", link="github.com/VedantaSakpal/Memorymind-Ai"),
-    dict(name="Food Delivery Time Predication", desc="Predictime time based on factors", tech="FastAPI · ML · React . Supabase", link="https://github.com/VedantaSakpal/Delivery-Time-Prediction")
+    dict(name="MemoryMind-AI", desc="RAG-based system with multiple features that help individuals remember", tech="Python · RAG · React", link="github.com/VedantaSakpal/Memorymind-Ai"),
+    dict(name="Food Delivery Time Prediction", desc="Predicts delivery time from factors like distance, traffic and weather", tech="FastAPI · ML · React · Supabase", link="github.com/VedantaSakpal/Delivery-Time-Prediction"),
 ]
 
 TIMELINE = [
@@ -263,6 +263,7 @@ def stack(data, t):
     return svg(900, y + 4, "".join(out))
 
 def projects(data, t):
+    import textwrap
     out = [txt(14, 22, "## featured projects", t["accent"], 14, 0.2, weight="bold")]
     for i, pr in enumerate(PROJECTS[:4]):
         x, y = 14 + (i % 2) * 438, 38 + (i // 2) * 128
@@ -270,12 +271,14 @@ def projects(data, t):
         out.append(f'<rect class="p" x="{x}" y="{y}" width="424" height="114" rx="8" fill="{t["empty"]}" '
                    f'stroke="{t["ramp"][3]}" stroke-width="1" style="animation-delay:{d:.2f}s"/>')
         out.append(sq(x + 14, y + 16, 9, t["accent"], d + 0.1))
-        out.append(txt(x + 32, y + 26, pr["name"], t["accent"], 15, d + 0.15, weight="bold"))
-        out.append(txt(x + 14, y + 52, pr["desc"], t["text"], 13, d + 0.25))
-        out.append(txt(x + 14, y + 74, pr["result"], t["accent"], 13, d + 0.3))
-        out.append(txt(x + 14, y + 94, pr["tech"], t["dim"], 12, d + 0.35))
+        out.append(txt(x + 32, y + 26, pr.get("name", ""), t["accent"], 15, d + 0.15, weight="bold"))
+        for k, line in enumerate(textwrap.wrap(pr.get("desc", ""), 50)[:2]):
+            out.append(txt(x + 14, y + 52 + k * 18, line, t["text"], 13, d + 0.25))
+        if pr.get("result"):
+            out.append(txt(x + 14, y + 90, pr["result"], t["accent"], 13, d + 0.3))
+        out.append(txt(x + 14, y + 104, pr.get("tech", ""), t["dim"], 12, d + 0.35))
     return svg(900, 38 + 128 * ((len(PROJECTS[:4]) + 1) // 2), "".join(out))
-
+    
 def timeline(data, t):
     out = [txt(14, 22, "## experience & education", t["accent"], 14, 0.2, weight="bold")]
     hashes = ["8c7cb47", "560c3c6", "d9ce4db", "52965e8", "a41f9d2", "7be30c1"]
