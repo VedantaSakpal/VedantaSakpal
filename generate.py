@@ -10,6 +10,18 @@ from datetime import date, timedelta
 NAME     = os.environ.get("DISPLAY_NAME", "Vedant Sakpal")          # blank = use GitHub name/login
 TAGLINE  = "Full stack & AI/ML developer · Mumbai, India"   # shown under the pixel name
 # --------------------------------
+PROJECTS = [
+    dict(name="MemoryMind-AI", desc="RAG base system with muiltiple feature that helps indivisual to remember", tech="Python · RAG · React", link="github.com/VedantaSakpal/Memorymind-Ai"),
+    dict(name="Food Delivery Time Predication", desc="Predictime time based on factors", tech="FastAPI · ML · React . Supabase", link="https://github.com/VedantaSakpal/Delivery-Time-Prediction")
+]
+
+TIMELINE = [
+    ("2024", "I have successfully completed the Generative AI Training Program conducted by KonectU"),
+    ("2025", "Participate in Agentic AI VIT Campus "),
+    ("2026", "Certified: Machine Learning Specialization (Simplilearn)"),
+    ("2027", "B.Tech in Computer Engineering, VIT , Mumbai"),
+]
+
 STACK = {
     "languages":   ["Python", "JavaScript", "TypeScript", "C++", "SQL"],
     "frontend":    ["React", "Next.js", "Tailwind CSS", "Three.js", "HTML/CSS"],
@@ -250,6 +262,33 @@ def stack(data, t):
         y += 42
     return svg(900, y + 4, "".join(out))
 
+def projects(data, t):
+    out = [txt(14, 22, "## featured projects", t["accent"], 14, 0.2, weight="bold")]
+    for i, pr in enumerate(PROJECTS[:4]):
+        x, y = 14 + (i % 2) * 438, 38 + (i // 2) * 128
+        d = 0.3 + i * 0.35
+        out.append(f'<rect class="p" x="{x}" y="{y}" width="424" height="114" rx="8" fill="{t["empty"]}" '
+                   f'stroke="{t["ramp"][3]}" stroke-width="1" style="animation-delay:{d:.2f}s"/>')
+        out.append(sq(x + 14, y + 16, 9, t["accent"], d + 0.1))
+        out.append(txt(x + 32, y + 26, pr["name"], t["accent"], 15, d + 0.15, weight="bold"))
+        out.append(txt(x + 14, y + 52, pr["desc"], t["text"], 13, d + 0.25))
+        out.append(txt(x + 14, y + 74, pr["result"], t["accent"], 13, d + 0.3))
+        out.append(txt(x + 14, y + 94, pr["tech"], t["dim"], 12, d + 0.35))
+    return svg(900, 38 + 128 * ((len(PROJECTS[:4]) + 1) // 2), "".join(out))
+
+def timeline(data, t):
+    out = [txt(14, 22, "## experience & education", t["accent"], 14, 0.2, weight="bold")]
+    hashes = ["8c7cb47", "560c3c6", "d9ce4db", "52965e8", "a41f9d2", "7be30c1"]
+    n = len(TIMELINE); top = 52
+    out.append(f'<rect class="p" x="22" y="{top}" width="2" height="{(n-1)*34}" fill="{t["ramp"][2]}" style="animation-delay:0.3s"/>')
+    for i, (yr, text) in enumerate(TIMELINE):
+        y = top + i * 34; d = 0.4 + i * 0.3
+        out.append(sq(18, y - 5, 10, t["accent"], d))
+        out.append(txt(44, y + 4, hashes[i % len(hashes)], t["dim"], 13, d + 0.1))
+        out.append(txt(126, y + 4, yr, t["accent"], 13, d + 0.15, weight="bold"))
+        out.append(txt(176, y + 4, text, t["text"], 13, d + 0.2))
+    return svg(900, top + (n - 1) * 34 + 24, "".join(out))    
+
 if __name__ == "__main__":
     os.makedirs("assets", exist_ok=True)
     if "--demo" in sys.argv: data = demo()
@@ -257,7 +296,7 @@ if __name__ == "__main__":
     if os.path.exists("avatar.jpg"): data["avatar"] = open("avatar.jpg", "rb").read()
     name = NAME or data["name"]
     for tn, t in THEMES.items():
-      for fn, f in (("header", header), ("stack", stack), ("stats", stats), ("streak", calendar)):
+     for fn, f in (("header", header), ("stack", stack), ("projects", projects), ("timeline", timeline), ("stats", stats), ("streak", calendar)):
             svg_text = f(data, t, name) if fn == "header" else f(data, t)
             open(f"assets/{fn}-{tn}.svg", "w").write(svg_text)
     print("wrote assets/*.svg")
